@@ -1,5 +1,8 @@
 # order-platform
 
+[![auth-service CI](https://github.com/rodvpx/order-platform/actions/workflows/auth-service-ci.yml/badge.svg)](https://github.com/rodvpx/order-platform/actions/workflows/auth-service-ci.yml)
+[![product-service CI](https://github.com/rodvpx/order-platform/actions/workflows/product-service-ci.yml/badge.svg)](https://github.com/rodvpx/order-platform/actions/workflows/product-service-ci.yml)
+
 Sistema de pedidos construído como microsserviços em **Java 21**. Projeto de portfólio para estudar e demonstrar integração entre serviços: REST, gRPC, mensageria e autenticação com JWT.
 
 ## Arquitetura
@@ -23,13 +26,13 @@ flowchart LR
 
 ## Serviços
 
-| Serviço | Stack | Status |
-|---|---|---|
-| auth-service | Spring Boot, PostgreSQL, JWT | Concluído (v1) |
-| product-service | Spring Boot, PostgreSQL, gRPC | Em andamento |
-| order-service | Spring Boot, PostgreSQL, RabbitMQ | Planejado |
-| notification-service | Quarkus, MongoDB, RabbitMQ | Planejado |
-| api-gateway | Spring Cloud Gateway | Planejado |
+| Serviço | Stack | Porta | Status |
+|---|---|---|---|
+| auth-service | Spring Boot, PostgreSQL, JWT | 8080 | Concluído (v1) |
+| product-service | Spring Boot, PostgreSQL, gRPC | 8081 | Em andamento |
+| order-service | Spring Boot, PostgreSQL, RabbitMQ | — | Planejado |
+| notification-service | Quarkus, MongoDB, RabbitMQ | — | Planejado |
+| api-gateway | Spring Cloud Gateway | — | Planejado |
 
 ## Tecnologias
 
@@ -39,18 +42,56 @@ Java 21, Spring Boot, Quarkus, Spring Data JPA, Flyway, gRPC, RabbitMQ, PostgreS
 
 ```
 order-platform/
+├── .github/workflows/    # CI dos serviços
 ├── auth-service/
 ├── product-service/
-├── order-service/
-├── notification-service/
-├── api-gateway/
-├── docs/                 # arquitetura e convenções
-└── docker-compose.yml    # (planejado)
+├── .env.example
+├── docker-compose.yml    # auth-service + product-service + bancos
+└── README.md
 ```
+
+Os demais serviços serão adicionados conforme o roadmap.
 
 ## Como rodar
 
-Em breve: Docker Compose único na raiz subindo todos os serviços e bancos. Por enquanto, cada serviço tem o seu README com instruções próprias.
+Pré-requisitos: Docker com Docker Compose. O Compose da raiz sobe os dois serviços e os bancos. Ele **não ocupa a porta 5432**, então o container de PostgreSQL usado no desenvolvimento local do product-service continua funcionando normalmente.
+
+```bash
+cp .env.example .env
+# edite .env e troque senhas e segredos
+docker compose up --build
+```
+
+| Recurso | URL |
+| --- | --- |
+| auth-service | `http://localhost:8080` |
+| Swagger do auth | `http://localhost:8080/swagger-ui.html` |
+| product-service | `http://localhost:8081` |
+| Swagger do product | `http://localhost:8081/swagger-ui.html` |
+| PostgreSQL do auth | `localhost:5433` |
+| PostgreSQL do product | `localhost:5434` |
+
+As portas do host podem ser alteradas no `.env` (`AUTH_PORT`, `PRODUCT_PORT`, `AUTH_DB_PORT`, `PRODUCT_DB_PORT`). Para subir apenas um serviço:
+
+```bash
+docker compose up --build product-service
+```
+
+Para subir apenas os bancos:
+
+```bash
+docker compose up -d postgres-auth postgres-product
+```
+
+Durante o desenvolvimento local do product-service, o fluxo continua sendo rodar a aplicação na IDE com o seu container de PostgreSQL na `5432` e o `product-service/.env` próprio do serviço. O Compose da raiz usa uma rede interna e um banco separado na `5434`.
+
+Para encerrar:
+
+```bash
+docker compose down
+```
+
+Use `docker compose down -v` para remover também os volumes dos bancos.
 
 ## Convenções
 
@@ -63,7 +104,7 @@ Todos os serviços seguem o mesmo padrão: arquitetura em camadas, DTOs como rec
 - [ ] order-service
 - [ ] notification-service
 - [ ] api-gateway
-- [ ] Docker Compose único e CI por serviço
+- [x] Docker Compose único e CI por serviço
 - [ ] Kubernetes (nível básico) e OAuth2
 
 ## Autor
