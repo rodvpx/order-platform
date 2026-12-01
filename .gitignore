@@ -1,0 +1,14 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Build output (services also have their own .gitignore)
+**/target/
+
+# IDE and OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+*.log

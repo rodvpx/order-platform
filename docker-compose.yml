@@ -1,0 +1,83 @@
+name: order-platform
+
+services:
+  postgres-auth:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME:-authdb}
+      POSTGRES_USER: ${AUTH_DB_USER:?Defina AUTH_DB_USER no arquivo .env}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Defina AUTH_DB_PASSWORD no arquivo .env}
+    ports:
+      - "${AUTH_DB_PORT:-5433}:5432"
+    volumes:
+      # PostgreSQL 18 usa PGDATA=/var/lib/postgresql/18/docker.
+      # O volume precisa ser montado no diretório pai.
+      - auth-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AUTH_DB_USER:?} -d ${AUTH_DB_NAME:-authdb}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres-product:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${PRODUCT_DB_NAME:-product_db}
+      POSTGRES_USER: ${PRODUCT_DB_USER:?Defina PRODUCT_DB_USER no arquivo .env}
+      POSTGRES_PASSWORD: ${PRODUCT_DB_PASSWORD:?Defina PRODUCT_DB_PASSWORD no arquivo .env}
+    ports:
+      - "${PRODUCT_DB_PORT:-5434}:5432"
+    volumes:
+      # PostgreSQL 18 usa PGDATA=/var/lib/postgresql/18/docker.
+      # O volume precisa ser montado no diretório pai.
+      - product-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PRODUCT_DB_USER:?} -d ${PRODUCT_DB_NAME:-product_db}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: postgres-auth
+      DB_PORT: 5432
+      POSTGRES_DB: ${AUTH_DB_NAME:-authdb}
+      POSTGRES_USER: ${AUTH_DB_USER:?Defina AUTH_DB_USER no arquivo .env}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Defina AUTH_DB_PASSWORD no arquivo .env}
+      SERVER_PORT: 8080
+      JWT_SECRET: ${AUTH_JWT_SECRET:?Defina AUTH_JWT_SECRET no arquivo .env}
+      JWT_EXPIRATION: ${AUTH_JWT_EXPIRATION:-3600000}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports:
+      - "${AUTH_PORT:-8080}:8080"
+    restart: "no"
+
+  product-service:
+    build:
+      context: ./product-service
+      dockerfile: Dockerfile
+    depends_on:
+      postgres-product:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres-product
+      DB_PORT: 5432
+      POSTGRES_DB: ${PRODUCT_DB_NAME:-product_db}
+      POSTGRES_USER: ${PRODUCT_DB_USER:?Defina PRODUCT_DB_USER no arquivo .env}
+      POSTGRES_PASSWORD: ${PRODUCT_DB_PASSWORD:?Defina PRODUCT_DB_PASSWORD no arquivo .env}
+      SERVER_PORT: 8081
+    ports:
+      - "${PRODUCT_PORT:-8081}:8081"
+    restart: "no"
+
+volumes:
+  auth-postgres-data:
+  product-postgres-data:

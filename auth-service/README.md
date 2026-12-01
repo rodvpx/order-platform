@@ -1,36 +1,36 @@
 # Auth Service API
 
-[![CI Spring Boot](https://github.com/rodvpx/auth-service/actions/workflows/ci.yml/badge.svg)](https://github.com/rodvpx/auth-service/actions/workflows/ci.yml)
+[![auth-service CI](https://github.com/rodvpx/order-platform/actions/workflows/auth-service-ci.yml/badge.svg)](https://github.com/rodvpx/order-platform/actions/workflows/auth-service-ci.yml)
 
-API REST de cadastro de usuários, login com JWT e rotas protegidas por perfil. Projeto de portfólio com Java 21, Spring Boot 4, Spring Security, PostgreSQL 16, Flyway e Docker.
+API REST de cadastro de usuários, login com JWT e rotas protegidas por perfil. Projeto de portfólio com Java 21, Spring Boot 4, Spring Security, PostgreSQL 18, Flyway e Docker.
 
 ## Tecnologias
 
 - Java 21 e Spring Boot 4.0.5
 - Spring Security com JWT HS256
 - Spring Data JPA, Bean Validation e Flyway
-- PostgreSQL 16 e H2 nos testes
+- PostgreSQL 18 e H2 nos testes
 - Maven Wrapper, JUnit 5, Mockito, MockMvc e JaCoCo
 - Springdoc OpenAPI (Swagger UI)
 - Docker e Docker Compose
 
 ## Início rápido com Docker Compose
 
-Pré-requisito: Docker com Docker Compose.
+Pré-requisito: Docker com Docker Compose. Os comandos abaixo partem da raiz do monorepo:
 
 ```bash
 cp .env.example .env
 # edite .env e troque senhas e segredos
-docker compose up --build
+docker compose up --build auth-service
 ```
 
-A API fica em `http://localhost:8080` e o Swagger em `http://localhost:8080/swagger-ui.html`. As migrações do Flyway rodam na inicialização. Para encerrar:
+A API fica em `http://localhost:8080` e o Swagger em `http://localhost:8080/swagger-ui.html`. As migrações do Flyway rodam na inicialização. O banco `postgres-auth` fica exposto na porta `5433` do host, configurável por `AUTH_DB_PORT`. Para encerrar (na raiz):
 
 ```bash
 docker compose down
 ```
 
-Use `docker compose down -v` para remover também o volume do PostgreSQL.
+Use `docker compose down -v` para remover também os volumes dos bancos.
 
 ## Documentação da API
 
@@ -41,19 +41,21 @@ Na Swagger UI, clique em **Authorize**, cole apenas o token retornado pelo login
 
 ## Variáveis de ambiente
 
-O perfil padrão tem valores apenas para desenvolvimento local. O perfil `prod` exige as variáveis de banco e `JWT_SECRET`, e a aplicação falha na inicialização se elas faltarem.
+O `application.yml` não define valores padrão para banco, porta, JWT e admin: eles vêm do ambiente ou do `.env` local. O perfil `prod` exige as variáveis de banco, `JWT_SECRET` e o admin inicial.
 
 | Variável | Obrigatória em prod | Padrão local | Descrição |
 | --- | --- | --- | --- |
-| `DB_URL` | Sim | `jdbc:postgresql://localhost:5432/authdb` | URL JDBC do PostgreSQL |
-| `DB_USER` | Sim | `authuser` | Usuário do banco |
-| `DB_PASSWORD` | Sim | `authpass` | Senha do banco |
-| `JWT_SECRET` | Sim | segredo de desenvolvimento | Segredo HS256, mínimo de 32 bytes |
+| `DB_HOST` | Sim | `localhost` | Host do PostgreSQL |
+| `DB_PORT` | Sim | `5433` no Compose | Porta do PostgreSQL |
+| `POSTGRES_DB` | Sim | `authdb` | Nome do banco |
+| `POSTGRES_USER` | Sim | `authuser` | Usuário do banco |
+| `POSTGRES_PASSWORD` | Sim | `troque-esta-senha` | Senha do banco |
+| `SERVER_PORT` | Sim | `8080` | Porta HTTP da API |
+| `JWT_SECRET` | Sim | — | Segredo HS256, mínimo de 32 bytes |
 | `JWT_EXPIRATION` | Não | `3600000` | Expiração do token em milissegundos |
-| `ADMIN_EMAIL` | Sim | vazio | E-mail do admin inicial |
-| `ADMIN_PASSWORD` | Sim | vazio | Senha do admin inicial |
+| `ADMIN_EMAIL` | Sim | — | E-mail do admin inicial |
+| `ADMIN_PASSWORD` | Sim | — | Senha do admin inicial |
 | `SPRING_PROFILES_ACTIVE` | Não | `prod` no Compose | Perfil ativo da aplicação |
-| `POSTGRES_DB` | Não | `authdb` | Nome do banco criado pelo contêiner |
 
 Nunca commite o arquivo `.env`. Ele já está no `.gitignore`; use `.env.example` como modelo.
 
@@ -65,15 +67,23 @@ Se o admin já existir, a senha não é sobrescrita. Para trocar a senha, atuali
 
 ## Executar localmente
 
-Pré-requisitos: Java 21 e um PostgreSQL acessível. O caminho mais simples é subir apenas o banco com o Compose:
+Pré-requisitos: Java 21 e um PostgreSQL acessível. O caminho mais simples é subir apenas o banco do auth com o Compose, a partir da raiz:
 
 ```bash
 cp .env.example .env
-docker compose up -d postgres
+docker compose up -d postgres-auth
+```
+
+Depois, no diretório do serviço, copie o `.env` local e rode a aplicação:
+
+```bash
+cd auth-service
+cp .env.example .env
+# ajuste DB_HOST/DB_PORT se necessário; o padrão aponta para localhost:5433
 ./mvnw spring-boot:run
 ```
 
-Se você alterou `DB_USER`, `DB_PASSWORD` ou `POSTGRES_DB` no `.env`, exporte `DB_URL`, `DB_USER` e `DB_PASSWORD` antes de rodar a aplicação. O perfil padrão usa `localhost:5432`, usuário `authuser` e senha `authpass`.
+O `auth-service` carrega o `.env` automaticamente via `spring.config.import`. O banco do Compose fica na porta `5433` do host; se você usa outro PostgreSQL, ajuste `DB_PORT` e as credenciais `POSTGRES_*`. Se alterou `AUTH_DB_*` no `.env` da raiz, use os mesmos valores em `POSTGRES_*` no `auth-service/.env`.
 
 ## Endpoints
 
