@@ -1,0 +1,56 @@
+name: product-service CI
+
+on:
+  push:
+    branches: ["main", "develop"]
+    paths:
+      - "product-service/**"
+      - ".github/workflows/product-service-ci.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "product-service/**"
+      - ".github/workflows/product-service-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  product-service:
+    name: product-service
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: product-service
+
+    env:
+      SERVER_PORT: 8081
+      DB_HOST: localhost
+      DB_PORT: 5432
+      POSTGRES_DB: product_db
+      POSTGRES_USER: product_user
+      POSTGRES_PASSWORD: product_pass
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+          cache-dependency-path: product-service/pom.xml
+
+      - name: Grant execute permission for mvnw
+        run: chmod +x mvnw
+
+      - name: Run tests and build
+        run: ./mvnw clean verify
+
+      - name: Build Docker image
+        run: docker build -t product-service:${{ github.sha }} .

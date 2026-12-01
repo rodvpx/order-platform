@@ -13,6 +13,15 @@ spring:
       ddl-auto: create-drop
     show-sql: false
 
+server:
+  port: 0
+
 jwt:
   secret: test-super-secret-key-very-long-and-safe-123456789
   expiration: 3600000
+
+app:
+  admin:
+    email: ""
+    password: ""
+    required: false

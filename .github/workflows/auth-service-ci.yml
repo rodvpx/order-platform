@@ -1,0 +1,60 @@
+name: auth-service CI
+
+on:
+  push:
+    branches: ["main", "develop"]
+    paths:
+      - "auth-service/**"
+      - ".github/workflows/auth-service-ci.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "auth-service/**"
+      - ".github/workflows/auth-service-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  auth-service:
+    name: auth-service
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: auth-service
+
+    env:
+      SERVER_PORT: 8080
+      DB_HOST: localhost
+      DB_PORT: 5432
+      POSTGRES_DB: authdb
+      POSTGRES_USER: authuser
+      POSTGRES_PASSWORD: authpass
+      JWT_SECRET: ci-only-test-secret-key-with-more-than-32-chars
+      JWT_EXPIRATION: 3600000
+      ADMIN_EMAIL: ""
+      ADMIN_PASSWORD: ""
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+          cache-dependency-path: auth-service/pom.xml
+
+      - name: Grant execute permission for mvnw
+        run: chmod +x mvnw
+
+      - name: Run tests and build
+        run: ./mvnw clean verify
+
+      - name: Build Docker image
+        run: docker build -t auth-service:${{ github.sha }} .
