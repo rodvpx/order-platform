@@ -28,6 +28,6 @@ public class AdminController {
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/test")
     public String adminTest() {
-        return "Área ADMIN 🔥";
+        return "Área ADMIN !";
     }
 }
